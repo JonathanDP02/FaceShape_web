@@ -1,0 +1,235 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Deteksi Wajah - FaceShape</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="{{ url_for('static', filename='js/camera.js') }}" defer></script>
+</head>
+
+<body>
+
+    <!-- Navbar -->
+    <header class="navbar">
+        <div class="logo">
+            FaceShape<span>.</span>
+        </div>
+
+        <nav>
+            <a href="/">Home</a>
+            <a href="/deteksi" class="active">Deteksi Wajah</a>
+            <a href="/rekomendasi">Rekomendasi</a>
+        </nav>
+    </header>
+
+    <!-- Main Detection -->
+    <main class="detection-page">
+
+        <div class="detection-header">
+            <p class="subtitle">AI FACE SHAPE ANALYSIS</p>
+
+            <h1>
+                Kenali Bentuk <span>Wajahmu</span>
+            </h1>
+
+            <p>
+                Posisikan wajah di depan kamera untuk memulai
+                proses deteksi dan mendapatkan rekomendasi
+                kacamata yang sesuai.
+            </p>
+        </div>
+
+        <div class="camera-layout">
+
+            <!-- Camera Area -->
+            <section class="camera-card">
+
+                <div class="camera-heading">
+                    <h2>Kamera Deteksi</h2>
+                    <span id="cameraBadge" class="camera-badge">
+                        Kamera Mati
+                    </span>
+                </div>
+
+                <div class="camera-container">
+
+                    <video
+                        id="cameraVideo"
+                        autoplay
+                        playsinline
+                        muted>
+                    </video>
+
+                    <canvas id="captureCanvas" hidden></canvas>
+
+                    <!-- Face Guide -->
+                    <div class="face-guide" id="faceGuide">
+                        <div class="face-oval"></div>
+                    </div>
+
+                    <!-- Camera Placeholder -->
+                    <div class="camera-placeholder" id="cameraPlaceholder">
+                        <div class="camera-placeholder-icon">📷</div>
+                        <p>Kamera belum diaktifkan</p>
+                        <span>Tekan tombol mulai kamera</span>
+                    </div>
+
+                    <!-- Captured Photo Preview -->
+                    <img id="capturedImage" alt="Foto wajah hasil pengambilan">
+
+                </div>
+
+                <div class="camera-controls">
+
+                    <button id="startCameraBtn" class="btn-primary">
+                        Mulai Kamera
+                    </button>
+
+                    <button id="captureBtn" class="btn-primary" disabled>
+                        Ambil Foto
+                    </button>
+
+                    <button id="retakeBtn" class="btn-secondary" hidden>
+                        Ulangi Foto
+                    </button>
+
+                    <button id="analyzeBtn" class="btn-primary" disabled>
+                        Lanjutkan Analisis
+                    </button>
+
+                    <button
+                        id="downloadTestPhotoBtn"
+                        class="btn-secondary"
+                        hidden>
+                        Simpan Foto Uji
+                    </button>
+
+                </div>
+
+                <p id="cameraMessage" class="camera-message">
+                    Izinkan akses kamera untuk memulai deteksi.
+                </p>
+
+            </section>
+
+            <!-- Guidance Area -->
+            <aside class="guidance-card">
+
+                <h2>Panduan Deteksi</h2>
+
+                <p class="guidance-description">
+                    Pastikan kondisi berikut terpenuhi
+                    sebelum mengambil foto.
+                </p>
+
+                <div class="guidance-list">
+
+                    <div class="guidance-item">
+                        <span class="guidance-icon">01</span>
+                        <div>
+                            <h3>Posisi Wajah</h3>
+                            <p>Hadapkan wajah langsung ke kamera.</p>
+                        </div>
+                    </div>
+
+                    <div class="guidance-item">
+                        <span class="guidance-icon">02</span>
+                        <div>
+                            <h3>Kemiringan Kepala</h3>
+                            <p>Usahakan kepala berada dalam posisi tegak.</p>
+                        </div>
+                    </div>
+
+                    <div class="guidance-item">
+                        <span class="guidance-icon">03</span>
+                        <div>
+                            <h3>Pencahayaan</h3>
+                            <p>Gunakan pencahayaan yang cukup dan merata.</p>
+                        </div>
+                    </div>
+
+                    <div class="guidance-item">
+                        <span class="guidance-icon">04</span>
+                        <div>
+                            <h3>Jarak Kamera</h3>
+                            <p>Pastikan wajah terlihat jelas dan tidak terlalu jauh.</p>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Real-time status will be connected later -->
+                <div class="live-status" id="liveStatus">
+                    <span class="status-indicator"></span>
+                    <div>
+                        <strong>Status Deteksi</strong>
+                        <p id="statusMessage">
+                            Menunggu kamera diaktifkan.
+                        </p>
+                    </div>
+                </div>
+
+            </aside>
+
+        </div>
+
+
+<!-- HASIL KLASIFIKASI -->
+<section class="result-section" id="resultSection" hidden>
+
+    <div class="result-heading">
+        <p class="subtitle">E14 SVM CLASSIFICATION</p>
+        <h2>Hasil Analisis <span>Bentuk Wajah</span></h2>
+        <p>Berikut hasil klasifikasi berdasarkan analisis 13 fitur wajah.</p>
+    </div>
+
+    <div class="result-card">
+
+        <div class="result-main">
+            <span class="result-label">Bentuk Wajah Anda</span>
+            <h3 id="predictedShape">-</h3>
+            <p>Hasil klasifikasi menggunakan model E14 SVM.</p>
+        </div>
+
+        <a
+            href="/rekomendasi"
+            class="btn-primary"
+            id="recommendationBtn"
+            hidden>
+            Lihat Rekomendasi Kacamata
+        </a>
+
+        <div class="result-scores">
+            <h3>Skor Relatif Klasifikasi</h3>
+            <p class="score-description">
+                Skor perbandingan model, bukan probabilitas terkalibrasi.
+            </p>
+
+            <div id="scoreList"></div>
+        </div>
+
+    </div>
+
+    <button
+        type="button"
+        class="btn-secondary"
+        id="newDetectionBtn">
+        Deteksi Ulang
+    </button>
+
+</section>
+
+
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <p>© 2026 FaceShape. Smart Eyewear Recommendation.</p>
+    </footer>
+
+</body>
+</html>

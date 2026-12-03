@@ -1,0 +1,156 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Rekomendasi Kacamata - FaceShape</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <!-- NAVBAR -->
+    <header class="navbar">
+        <div class="logo">
+            FaceShape<span>.</span>
+        </div>
+
+        <nav>
+            <a href="/">Home</a>
+            <a href="/deteksi">Deteksi Wajah</a>
+            <a href="/rekomendasi" class="active">Rekomendasi</a>
+        </nav>
+    </header>
+
+    <!-- RECOMMENDATION PAGE -->
+    <main class="recommendation-page">
+
+        {% if shape %}
+
+        <!-- HEADER -->
+        <section class="recommendation-header">
+
+            <p class="subtitle">PERSONALIZED EYEWEAR RECOMMENDATION</p>
+
+            <h1>
+                Rekomendasi Kacamata
+                <span>untukmu</span>
+            </h1>
+
+            <p>
+                Berdasarkan hasil analisis bentuk wajah menggunakan
+                model Machine Learning E14 SVM.
+            </p>
+
+        </section>
+
+        <!-- DETECTED FACE SHAPE -->
+        <section class="detected-shape">
+
+            <div class="detected-icon">👓</div>
+
+            <div>
+                <span>BENTUK WAJAH TERDETEKSI</span>
+                <h2>{{ shape }}</h2>
+                <p>{{ description }}</p>
+            </div>
+
+        </section>
+
+        <!-- FRAME RECOMMENDATION -->
+        <section class="frame-section">
+
+            <div class="frame-heading">
+                <h2>Model Frame yang Direkomendasikan</h2>
+                <p>
+                    Berikut beberapa pilihan model kacamata
+                    yang dapat kamu pertimbangkan.
+                </p>
+            </div>
+
+            <div class="frame-grid">
+
+                {% for item in recommendations %}
+
+                <article class="frame-card">
+
+                        <div class="frame-visual">
+                            <img
+                                src="{{ url_for('static', filename='images/' ~ item.image) }}"
+                                alt="Kacamata {{ item.name }}"
+                                loading="lazy"
+                            >
+                        </div>
+
+                    <div class="frame-content">
+
+                        <span class="frame-tag">
+                            {{ item.category }}
+                        </span>
+
+                        <h3>{{ item.name }}</h3>
+
+                        <p>{{ item.description }}</p>
+
+                        <div class="frame-reason">
+                            <strong>Alasan rekomendasi</strong>
+                            <p>{{ item.reason }}</p>
+                        </div>
+
+                    </div>
+
+                </article>
+
+                {% endfor %}
+
+            </div>
+
+        </section>
+
+        {% else %}
+
+        <!-- EMPTY STATE -->
+        <section class="recommendation-empty">
+
+            <div class="detected-icon">👓</div>
+
+            <h1>Belum Ada Hasil Deteksi</h1>
+
+            <p>
+                Silakan lakukan deteksi bentuk wajah terlebih dahulu
+                untuk mendapatkan rekomendasi kacamata.
+            </p>
+
+            <a href="/deteksi" class="btn-primary">
+                Mulai Deteksi Wajah
+            </a>
+
+        </section>
+
+        {% endif %}
+
+        <!-- FOOTER ACTION -->
+        <div class="recommendation-actions">
+
+            <a href="/deteksi" class="btn-secondary">
+                Deteksi Ulang
+            </a>
+
+            <a href="/" class="btn-primary">
+                Kembali ke Home
+            </a>
+
+        </div>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer>
+        <p>© 2026 FaceShape. Smart Eyewear Recommendation.</p>
+    </footer>
+
+</body>
+</html>

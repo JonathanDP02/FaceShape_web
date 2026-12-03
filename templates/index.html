@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FaceShape - Smart Eyewear Recommendation</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+    <!-- Navbar -->
+    <header class="navbar">
+        <div class="logo">
+            FaceShape<span>.</span>
+        </div>
+
+        <nav>
+            <a href="/" class="active">Home</a>
+            <a href="/deteksi">Deteksi Wajah</a>
+            <a href="/rekomendasi">Rekomendasi</a>
+        </nav>
+    </header>
+
+    <!-- Hero Section -->
+    <main>
+        <section class="hero">
+
+            <div class="hero-content">
+                <p class="subtitle">SMART FACE SHAPE ANALYSIS</p>
+
+                <h1>
+                    Temukan Kacamata
+                    <span>yang Cocok</span>
+                    untuk Wajahmu.
+                </h1>
+
+                <p class="description">
+                    Kenali bentuk wajahmu menggunakan teknologi
+                    Machine Learning dan temukan rekomendasi
+                    kacamata yang sesuai dengan karakteristik wajahmu.
+                </p>
+
+                <a href="/deteksi" class="btn-primary">
+                    Mulai Deteksi
+                </a>
+
+                <p class="face-types">
+                    HEART · OBLONG · OVAL · SQUARE · ROUND
+                </p>
+            </div>
+
+            <div class="hero-image">
+                <div class="image-placeholder">
+                    <span>YOUR FACE, YOUR STYLE</span>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <p>© 2026 FaceShape. Smart Eyewear Recommendation.</p>
+    </footer>
+
+</body>
+</html>
