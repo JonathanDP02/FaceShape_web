@@ -1,16 +1,17 @@
+import math
 
 import cv2
 import numpy as np
-import math
 
 
-# ==========================================
-# KONFIGURASI E14
-# ==========================================
+# =====================================================
+# 1. KONFIGURASI E14
+# =====================================================
 
 MIN_FACE_LENGTH_PX = 90.0
 MAX_YAW_ASYM = 1.45
 
+# Urutan fitur harus sama dengan model SVM training.
 MODEL_FEATURES = [
     "Jawline_Ratio",
     "Cheekbone_Ratio",
@@ -27,20 +28,28 @@ MODEL_FEATURES = [
     "Contour_Perimeter",
 ]
 
-# Batas panduan kamera (heuristik awal, bukan filter training E14)
+
+# =====================================================
+# 2. KONFIGURASI PANDUAN KAMERA
+# =====================================================
+
+# Nilai berikut merupakan heuristik antarmuka,
+# bukan filter yang digunakan ketika training E14.
+
 MAX_ROLL_HINT_DEG = 12.0
 MIN_FACE_BRIGHTNESS = 65.0
 MAX_FACE_HEIGHT_RATIO = 0.82
 
 CENTER_MIN_X = 0.38
 CENTER_MAX_X = 0.62
+
 CENTER_MIN_Y = 0.38
 CENTER_MAX_Y = 0.62
 
 
-# ==========================================
-# LANDMARK E14
-# ==========================================
+# =====================================================
+# 3. LANDMARK E14
+# =====================================================
 
 CONTOUR_IDS = [
     10, 338, 297, 332, 284, 251, 389, 356, 454, 323,
@@ -48,6 +57,7 @@ CONTOUR_IDS = [
     172, 58, 132, 93, 234, 127, 162, 21, 54, 103,
     67, 109
 ]
+
 
 ALL_IDS = sorted(
     set(
@@ -60,17 +70,66 @@ ALL_IDS = sorted(
 )
 
 
-# ==========================================
-# HELPER
-# ==========================================
+# =====================================================
+# 4. FUNGSI BANTU GEOMETRIS
+# =====================================================
 
 def distance(points, first, second):
+
     return float(
-        np.linalg.norm(points[first] - points[second])
+        np.linalg.norm(
+            points[first] - points[second]
+        )
     )
 
 
-def add_check(checks, label, state, message, blocking=False):
+def vertical_distance(points, first, second):
+
+    return float(
+        abs(
+            points[first][1] - points[second][1]
+        )
+    )
+
+
+def angle_deg(points, first, vertex, second):
+
+    v1 = points[first] - points[vertex]
+    v2 = points[second] - points[vertex]
+
+    denominator = (
+        np.linalg.norm(v1) *
+        np.linalg.norm(v2)
+    )
+
+    if denominator <= 1e-8:
+        raise ValueError("Sudut tidak valid.")
+
+    cosine = np.clip(
+        np.dot(v1, v2) / denominator,
+        -1.0,
+        1.0
+    )
+
+    return float(
+        np.degrees(
+            np.arccos(cosine)
+        )
+    )
+
+
+# =====================================================
+# 5. HELPER PEMERIKSAAN KUALITAS
+# =====================================================
+
+def add_check(
+    checks,
+    label,
+    state,
+    message,
+    blocking=False
+):
+
     checks.append({
         "label": label,
         "state": state,
@@ -79,18 +138,24 @@ def add_check(checks, label, state, message, blocking=False):
     })
 
 
-# ==========================================
-# PEMERIKSAAN KUALITAS WAJAH
-# ==========================================
+# =====================================================
+# 6. PEMERIKSAAN KUALITAS WAJAH
+# =====================================================
 
 def evaluate_face_quality(image_bgr, landmarks):
 
     height, width = image_bgr.shape[:2]
 
+    if height <= 0 or width <= 0:
+        raise ValueError("Ukuran gambar tidak valid.")
+
     checks = []
     warnings = []
 
-    # Koordinat landmark dalam piksel
+    # ---------------------------------------------
+    # Mengubah koordinat landmark menjadi piksel
+    # ---------------------------------------------
+
     raw = {
         index: np.array([
             float(landmarks[index].x) * width,
@@ -99,11 +164,15 @@ def evaluate_face_quality(image_bgr, landmarks):
         for index in ALL_IDS
     }
 
-    # --------------------------------------
-    # 1. JARAK WAJAH
-    # --------------------------------------
+    # ---------------------------------------------
+    # 1. UKURAN WAJAH
+    # ---------------------------------------------
 
-    face_length = distance(raw, 10, 152)
+    face_length = distance(
+        raw,
+        10,
+        152
+    )
 
     if face_length < MIN_FACE_LENGTH_PX:
 
@@ -124,9 +193,9 @@ def evaluate_face_quality(image_bgr, landmarks):
             "Ukuran wajah sudah mencukupi."
         )
 
-    # --------------------------------------
-    # 2. KEMIRINGAN KE ARAH KIRI / KANAN
-    # --------------------------------------
+    # ---------------------------------------------
+    # 2. ASIMETRI YAW
+    # ---------------------------------------------
 
     d_left = distance(raw, 1, 93)
     d_right = distance(raw, 1, 323)
@@ -154,9 +223,9 @@ def evaluate_face_quality(image_bgr, landmarks):
             "Arah wajah sudah sesuai."
         )
 
-    # --------------------------------------
+    # ---------------------------------------------
     # 3. KEMIRINGAN KEPALA (ROLL)
-    # --------------------------------------
+    # ---------------------------------------------
 
     eye_left = raw[33]
     eye_right = raw[263]
@@ -181,7 +250,9 @@ def evaluate_face_quality(image_bgr, landmarks):
             "Kepala sedikit miring. Coba tegakkan kepala."
         )
 
-        warnings.append("Kemiringan kepala perlu diperbaiki.")
+        warnings.append(
+            "Kemiringan kepala perlu diperbaiki."
+        )
 
     else:
 
@@ -192,13 +263,13 @@ def evaluate_face_quality(image_bgr, landmarks):
             "Posisi kepala sudah baik."
         )
 
-    # --------------------------------------
+    # ---------------------------------------------
     # 4. POSISI WAJAH DI KAMERA
-    # --------------------------------------
+    # ---------------------------------------------
 
-    contour = np.array(
-        [raw[index] for index in CONTOUR_IDS]
-    )
+    contour = np.array([
+        raw[index] for index in CONTOUR_IDS
+    ])
 
     min_x = float(contour[:, 0].min())
     max_x = float(contour[:, 0].max())
@@ -206,11 +277,16 @@ def evaluate_face_quality(image_bgr, landmarks):
     min_y = float(contour[:, 1].min())
     max_y = float(contour[:, 1].max())
 
-    face_center_x = ((min_x + max_x) / 2) / width
-    face_center_y = ((min_y + max_y) / 2) / height
+    face_center_x = (
+        (min_x + max_x) / 2
+    ) / width
 
-    # Preview kamera di browser menggunakan mirror.
-    # Karena itu arah instruksi horizontal dibalik.
+    face_center_y = (
+        (min_y + max_y) / 2
+    ) / height
+
+    # Preview kamera menggunakan mirror.
+    # Instruksi horizontal disesuaikan dengan preview.
 
     if face_center_x < CENTER_MIN_X:
 
@@ -241,6 +317,8 @@ def evaluate_face_quality(image_bgr, landmarks):
             "Posisi wajah sudah di tengah."
         )
 
+    # Posisi vertikal
+
     if face_center_y < CENTER_MIN_Y:
 
         add_check(
@@ -270,11 +348,13 @@ def evaluate_face_quality(image_bgr, landmarks):
             "Posisi vertikal wajah sudah sesuai."
         )
 
-    # --------------------------------------
-    # 5. WAJAH TERLALU DEKAT
-    # --------------------------------------
+    # ---------------------------------------------
+    # 5. JARAK KAMERA
+    # ---------------------------------------------
 
-    face_height_ratio = (max_y - min_y) / height
+    face_height_ratio = (
+        (max_y - min_y) / height
+    )
 
     if face_height_ratio > MAX_FACE_HEIGHT_RATIO:
 
@@ -295,9 +375,9 @@ def evaluate_face_quality(image_bgr, landmarks):
             "Jarak kamera sudah sesuai."
         )
 
-    # --------------------------------------
+    # ---------------------------------------------
     # 6. PENCAHAYAAN
-    # --------------------------------------
+    # ---------------------------------------------
 
     gray = cv2.cvtColor(
         image_bgr,
@@ -315,7 +395,9 @@ def evaluate_face_quality(image_bgr, landmarks):
     if face_roi.size == 0:
         raise ValueError("Area wajah tidak valid.")
 
-    brightness = float(np.mean(face_roi))
+    brightness = float(
+        np.mean(face_roi)
+    )
 
     if brightness < MIN_FACE_BRIGHTNESS:
 
@@ -336,9 +418,9 @@ def evaluate_face_quality(image_bgr, landmarks):
             "Pencahayaan sudah mencukupi."
         )
 
-    # --------------------------------------
+    # ---------------------------------------------
     # 7. STATUS AKHIR
-    # --------------------------------------
+    # ---------------------------------------------
 
     blocking_errors = [
         item for item in checks
@@ -359,44 +441,9 @@ def evaluate_face_quality(image_bgr, landmarks):
     }
 
 
-# ==========================================
-# E14 FEATURE EXTRACTION
-# Sesuai pipeline training notebook
-# ==========================================
-
-def vertical_distance(points, first, second):
-    return float(
-        abs(points[first][1] - points[second][1])
-    )
-
-
-def angle_deg(points, first, vertex, second):
-
-    v1 = points[first] - points[vertex]
-    v2 = points[second] - points[vertex]
-
-    denominator = (
-        np.linalg.norm(v1) *
-        np.linalg.norm(v2)
-    )
-
-    if denominator <= 1e-8:
-        raise ValueError("Sudut tidak valid")
-
-    cosine = np.clip(
-        np.dot(v1, v2) / denominator,
-        -1.0,
-        1.0
-    )
-
-    return float(
-        np.degrees(np.arccos(cosine))
-    )
-
-
-# ==========================================
-# ALIGN LANDMARKS
-# ==========================================
+# =====================================================
+# 7. ALIGNMENT DAN NORMALISASI LANDMARK
+# =====================================================
 
 def aligned_landmarks(landmarks, width, height):
 
@@ -418,8 +465,9 @@ def aligned_landmarks(landmarks, width, height):
     )
 
     if inter_eye <= 1e-8:
-        raise ValueError("Jarak mata tidak valid")
+        raise ValueError("Jarak mata tidak valid.")
 
+    # Sudut kemiringan mata
     roll_deg = float(
         np.degrees(
             np.arctan2(
@@ -429,27 +477,40 @@ def aligned_landmarks(landmarks, width, height):
         )
     )
 
-    cosine = math.cos(-math.radians(roll_deg))
-    sine = math.sin(-math.radians(roll_deg))
+    # Matriks rotasi
+    cosine = math.cos(
+        -math.radians(roll_deg)
+    )
+
+    sine = math.sin(
+        -math.radians(roll_deg)
+    )
 
     rotation = np.array([
         [cosine, -sine],
         [sine, cosine]
     ])
 
-    center = (eye_left + eye_right) / 2.0
+    # Titik pusat kedua mata
+    center = (
+        eye_left + eye_right
+    ) / 2.0
 
+    # Alignment dan normalisasi
     aligned = {
-        index: rotation @ (point - center) / inter_eye
+        index: (
+            rotation @ (point - center)
+        ) / inter_eye
+
         for index, point in raw_xy.items()
     }
 
     return raw_xy, aligned, roll_deg, inter_eye
 
 
-# ==========================================
-# EXTRACT 13 E14 FEATURES
-# ==========================================
+# =====================================================
+# 8. EKSTRAKSI 13 FITUR E14
+# =====================================================
 
 def extract_e14_features(
     points,
@@ -457,17 +518,62 @@ def extract_e14_features(
     yaw_asym,
     roll_deg
 ):
+ 
+    # ---------------------------------------------
+    # Menghitung lebar dan panjang wajah
+    # ---------------------------------------------
 
-    jaw_width = distance(points, 234, 454)
-    cheek_width = distance(points, 93, 323)
-    face_length = distance(points, 10, 152)
-    forehead_width = distance(points, 71, 301)
+    jaw_width = distance(
+        points,
+        234,
+        454
+    )
 
-    upper_cheek_width = distance(points, 50, 280)
-    lower_cheek_width = distance(points, 172, 397)
+    cheek_width = distance(
+        points,
+        93,
+        323
+    )
 
-    lower_jaw_width = distance(points, 150, 379)
-    chin_width = distance(points, 176, 400)
+    face_length = distance(
+        points,
+        10,
+        152
+    )
+
+    forehead_width = distance(
+        points,
+        71,
+        301
+    )
+
+    upper_cheek_width = distance(
+        points,
+        50,
+        280
+    )
+
+    lower_cheek_width = distance(
+        points,
+        172,
+        397
+    )
+
+    lower_jaw_width = distance(
+        points,
+        150,
+        379
+    )
+
+    chin_width = distance(
+        points,
+        176,
+        400
+    )
+
+    # ---------------------------------------------
+    # Validasi dimensi
+    # ---------------------------------------------
 
     if (
         face_length <= 1e-8
@@ -475,29 +581,75 @@ def extract_e14_features(
         or chin_width <= 1e-8
         or lower_jaw_width <= 1e-8
     ):
-        raise ValueError("Dimensi wajah tidak valid")
+        raise ValueError(
+            "Dimensi wajah tidak valid."
+        )
 
-    # Sudut rahang
-    jaw_left = angle_deg(points, 58, 172, 136)
-    jaw_right = angle_deg(points, 288, 397, 365)
+    # ---------------------------------------------
+    # 1. JAW ANGLE
+    # ---------------------------------------------
 
-    jaw_angle = (jaw_left + jaw_right) / 2.0
+    jaw_left = angle_deg(
+        points,
+        58,
+        172,
+        136
+    )
 
-    # Sudut dagu
-    chin_angle = angle_deg(points, 176, 152, 400)
+    jaw_right = angle_deg(
+        points,
+        288,
+        397,
+        365
+    )
 
-    # Proporsi vertikal
-    nose_mouth = vertical_distance(points, 2, 13)
-    mouth_chin = vertical_distance(points, 13, 152)
+    jaw_angle = (
+        jaw_left + jaw_right
+    ) / 2.0
 
-    # Kontur wajah
+    # ---------------------------------------------
+    # 2. CHIN ANGLE
+    # ---------------------------------------------
+
+    chin_angle = angle_deg(
+        points,
+        176,
+        152,
+        400
+    )
+
+    # ---------------------------------------------
+    # 3. PROPORSI VERTIKAL
+    # ---------------------------------------------
+
+    nose_mouth = vertical_distance(
+        points,
+        2,
+        13
+    )
+
+    mouth_chin = vertical_distance(
+        points,
+        13,
+        152
+    )
+
+    # ---------------------------------------------
+    # 4. DESKRIPTOR KONTUR
+    # ---------------------------------------------
+
     contour = np.array(
-        [points[index] for index in CONTOUR_IDS],
+        [
+            points[index]
+            for index in CONTOUR_IDS
+        ],
         dtype=np.float32
     )
 
     area = float(
-        abs(cv2.contourArea(contour))
+        abs(
+            cv2.contourArea(contour)
+        )
     )
 
     perimeter = float(
@@ -508,70 +660,105 @@ def extract_e14_features(
     )
 
     circularity = (
-        4.0 * math.pi * area / (perimeter * perimeter)
+        4.0 * math.pi * area /
+        (perimeter * perimeter)
+
         if perimeter > 1e-8
         else np.nan
     )
 
-    contour_w = float(
-        contour[:, 0].max() - contour[:, 0].min()
+    contour_width = float(
+        contour[:, 0].max() -
+        contour[:, 0].min()
     )
 
-    contour_h = float(
-        contour[:, 1].max() - contour[:, 1].min()
+    contour_height = float(
+        contour[:, 1].max() -
+        contour[:, 1].min()
     )
 
     contour_aspect_float = (
-        contour_w / contour_h
-        if contour_h > 1e-8
+        contour_width / contour_height
+
+        if contour_height > 1e-8
         else np.nan
     )
 
-    return {
+    # ---------------------------------------------
+    # HASIL 13 FITUR E14
+    # ---------------------------------------------
 
+    features = {
+
+        # 01. Jawline Ratio
         "Jawline_Ratio":
             jaw_width / face_length,
 
+        # 02. Cheekbone Ratio
         "Cheekbone_Ratio":
             cheek_width / face_length,
 
+        # 03. Forehead Ratio
         "Forehead_Ratio":
             forehead_width / cheek_width,
 
+        # 04. Lower Cheek Width Ratio
         "Lower_Cheek_Width_Ratio":
             lower_cheek_width / face_length,
 
+        # 05. Upper Cheek Width Ratio
         "Upper_Cheek_Width_Ratio":
             upper_cheek_width / face_length,
 
+        # 06. Jaw Angle
         "Jaw_Angle_Deg":
             jaw_angle,
 
+        # 07. Chin Angle
         "Chin_Angle_Deg":
             chin_angle,
 
+        # 08. Chin Taper Ratio
         "Chin_Taper_Ratio":
             chin_width / lower_jaw_width,
 
+        # 09. Jaw to Chin Ratio
         "Jaw_to_Chin_Ratio":
             jaw_width / chin_width,
 
+        # 10. Nose to Mouth Ratio
         "Nose_to_Mouth_Ratio":
             nose_mouth / face_length,
 
+        # 11. Mouth to Chin Ratio
         "Mouth_to_Chin_Ratio":
             mouth_chin / face_length,
 
+        # 12. Circularity
         "Circularity":
             circularity,
 
+        # 13. Contour Perimeter
         "Contour_Perimeter":
             perimeter,
 
-        # Metadata, tidak dimasukkan ke model
-        "Yaw_Asym": yaw_asym,
-        "Roll_Angle_Deg": roll_deg,
-        "Raw_Face_Length_Px": face_len_px,
+        # -----------------------------------------
+        # Metadata diagnostik.
+        # Tidak dimasukkan ke dalam model SVM.
+        # -----------------------------------------
+
+        "Yaw_Asym":
+            yaw_asym,
+
+        "Roll_Angle_Deg":
+            roll_deg,
+
+        "Raw_Face_Length_Px":
+            face_len_px,
+
         "Contour_Aspect_Ratio_Float":
             contour_aspect_float
+
     }
+
+    return features
