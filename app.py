@@ -1,22 +1,12 @@
-from flask import Flask, render_template, request, jsonify, session
 
-import cv2
-import numpy as np
-  
-from feature_extractor import (
-    evaluate_face_quality,
-    aligned_landmarks,
-    extract_e14_features,
-    distance,
-    MODEL_FEATURES
-)
+from flask import Flask, render_template, request, jsonify, session
 
 from config import (
     SECRET_KEY,
-    MAX_CONTENT_LENGTH,
-    MODEL_PATH,
-    LANDMARKER_PATH
+    MAX_CONTENT_LENGTH
 )
+
+from feature_extractor import evaluate_face_quality
 
 from data.recommendations import (
     FACE_SHAPE_RECOMMENDATIONS,
@@ -32,13 +22,18 @@ from services.mediapipe_service import (
     detect_landmarks
 )
 
-from services.analysis_service import prepare_e14_features
+from services.analysis_service import (
+    prepare_e17_features
+)
 
-from services.image_service import decode_camera_image
+from services.image_service import (
+    decode_camera_image
+)
 
-# ==========================================
-# KONFIGURASI APLIKASI
-# ==========================================
+
+# =====================================================
+# 1. KONFIGURASI APLIKASI FLASK
+# =====================================================
 
 app = Flask(__name__)
 
@@ -46,27 +41,30 @@ app.secret_key = SECRET_KEY
 
 app.config["MAX_CONTENT_LENGTH"] = MAX_CONTENT_LENGTH
 
-# ==========================================
-# HALAMAN HOME
-# ==========================================
+
+# =====================================================
+# 2. HALAMAN HOME
+# =====================================================
 
 @app.route("/")
 def home():
+
     return render_template("index.html")
 
 
-# ==========================================
-# HALAMAN DETEKSI
-# ==========================================
+# =====================================================
+# 3. HALAMAN DETEKSI
+# =====================================================
 
 @app.route("/deteksi")
 def detect():
+
     return render_template("detect.html")
 
 
-# ==========================================
-# HALAMAN REKOMENDASI
-# ==========================================
+# =====================================================
+# 4. HALAMAN REKOMENDASI
+# =====================================================
 
 @app.route("/rekomendasi")
 def recommendation():
@@ -84,7 +82,6 @@ def recommendation():
 
     data = FACE_SHAPE_RECOMMENDATIONS[shape]
 
-    # Menghubungkan setiap frame dengan gambar
     recommendations = []
 
     for item in data["recommendations"]:
@@ -105,104 +102,168 @@ def recommendation():
         recommendations=recommendations
     )
 
-# ==========================================
-# MEMBACA GAMBAR DARI REQUEST
-# ==========================================
+
+# =====================================================
+# 5. MEMBACA GAMBAR DARI REQUEST
+# =====================================================
 
 def get_request_image():
 
     data = request.get_json(silent=True)
 
     if not data or "image" not in data:
-        raise ValueError("Gambar tidak ditemukan.")
+
+        raise ValueError(
+            "Gambar tidak ditemukan."
+        )
 
     image_data = data["image"]
 
-    return decode_camera_image(image_data)
+    image_bgr = decode_camera_image(
+        image_data
+    )
 
-# ==========================================
-# API PEMERIKSAAN KUALITAS WAJAH
-# ==========================================
+    if image_bgr is None:
+
+        raise ValueError(
+            "Gambar tidak dapat dibaca."
+        )
+
+    return image_bgr
+
+
+# =====================================================
+# 6. API PEMERIKSAAN KUALITAS WAJAH
+# =====================================================
 
 @app.route("/api/quality", methods=["POST"])
 def check_face_quality():
 
     try:
 
-        # 1. Membaca gambar dari kamera
+        # ---------------------------------------------
+        # 1. Membaca gambar
+        # ---------------------------------------------
+
         image_bgr = get_request_image()
 
-        # 2. Mendeteksi landmark wajah
-        landmarks = detect_landmarks(image_bgr)
+        # ---------------------------------------------
+        # 2. Mendeteksi landmark
+        # ---------------------------------------------
 
-        # 3. Jika wajah tidak ditemukan
+        landmarks = detect_landmarks(
+            image_bgr
+        )
+
         if landmarks is None:
 
             return jsonify({
+
                 "success": True,
+
                 "face_detected": False,
+
                 "ready": False,
+
                 "message": "Wajah belum terdeteksi.",
+
                 "checks": [{
+
                     "label": "Deteksi Wajah",
+
                     "state": "bad",
+
                     "message": "Posisikan wajah di depan kamera.",
+
                     "blocking": True
+
                 }]
+
             })
 
-        # 4. Memeriksa kualitas wajah
+        # ---------------------------------------------
+        # 3. Pemeriksaan kualitas wajah
+        # ---------------------------------------------
+
         quality = evaluate_face_quality(
             image_bgr,
             landmarks
         )
 
-        # 5. Mengembalikan hasil ke JavaScript
+        # ---------------------------------------------
+        # 4. Mengembalikan hasil
+        # ---------------------------------------------
+
         return jsonify({
+
             "success": True,
+
             **quality
+
         })
 
     except ValueError as error:
 
         return jsonify({
+
             "success": False,
+
             "message": str(error)
+
         }), 400
 
     except Exception as error:
 
-        print("Quality API Error:", error)
+        app.logger.exception(
+            "Quality API Error"
+        )
 
         return jsonify({
+
             "success": False,
+
             "message": "Terjadi kesalahan saat memeriksa wajah."
+
         }), 500
 
 
-# ==========================================
-# API ANALISIS BENTUK WAJAH
-# ==========================================
+# =====================================================
+# 7. API ANALISIS BENTUK WAJAH E17
+# =====================================================
 
 @app.route("/api/analyze", methods=["POST"])
 def analyze_face():
 
     try:
 
-        # 1. Menerima foto
+        # ---------------------------------------------
+        # 1. Menerima gambar
+        # ---------------------------------------------
+
         image_bgr = get_request_image()
 
-        # 2. Deteksi landmark
-        landmarks = detect_landmarks(image_bgr)
+        # ---------------------------------------------
+        # 2. Deteksi landmark MediaPipe
+        # ---------------------------------------------
+
+        landmarks = detect_landmarks(
+            image_bgr
+        )
 
         if landmarks is None:
 
             return jsonify({
+
                 "success": False,
+
                 "message": "Wajah tidak terdeteksi."
+
             }), 422
 
-        # 3. Validasi kualitas foto kembali
+        # ---------------------------------------------
+        # 3. Pemeriksaan kualitas gambar
+        # ---------------------------------------------
+
         quality = evaluate_face_quality(
             image_bgr,
             landmarks
@@ -211,28 +272,69 @@ def analyze_face():
         if not quality["ready"]:
 
             return jsonify({
+
                 "success": False,
+
                 "message": (
                     "Kualitas foto belum memenuhi persyaratan."
                 ),
+
                 "quality": quality
+
             }), 422
 
-        # 4. Ekstraksi 13 fitur
-        X_input, features = prepare_e14_features(
+        # ---------------------------------------------
+        # 4. Ekstraksi 13 fitur E17
+        # ---------------------------------------------
+
+        X_input, features = prepare_e17_features(
             image_bgr,
             landmarks
         )
 
-        # 5. Prediksi menggunakan SVM
+        # ---------------------------------------------
+        # 5. Validasi fitur
+        # ---------------------------------------------
+
+        if list(X_input.columns) != model_features:
+
+            raise ValueError(
+                "Urutan fitur tidak sesuai dengan model E17."
+            )
+
+        # ---------------------------------------------
+        # 6. Prediksi menggunakan SVM E17
+        # ---------------------------------------------
+
         prediction, relative_scores = predict_face_shape(
             X_input
         )
 
-        # Simpan hasil prediksi untuk halaman rekomendasi
+        # ---------------------------------------------
+        # 7. Menyimpan hasil prediksi
+        # ---------------------------------------------
+
         session["face_shape"] = prediction
 
-        # 6. Hasil analisis
+        # ---------------------------------------------
+        # 8. Menyiapkan hasil fitur
+        # ---------------------------------------------
+
+        feature_results = {
+
+            name: round(
+                float(features[name]),
+                5
+            )
+
+            for name in model_features
+
+        }
+
+        # ---------------------------------------------
+        # 9. Mengembalikan hasil analisis
+        # ---------------------------------------------
+
         return jsonify({
 
             "success": True,
@@ -246,10 +348,7 @@ def analyze_face():
                 "bukan probabilitas terkalibrasi."
             ),
 
-            "features": {
-                name: round(float(features[name]), 5)
-                for name in model_features
-            },
+            "features": feature_results,
 
             "quality": quality
 
@@ -258,39 +357,54 @@ def analyze_face():
     except ValueError as error:
 
         return jsonify({
+
             "success": False,
+
             "message": str(error)
+
         }), 400
 
     except Exception as error:
 
-        print("Analysis API Error:", error)
+        app.logger.exception(
+            "Analysis API Error"
+        )
 
         return jsonify({
+
             "success": False,
+
             "message": "Terjadi kesalahan saat analisis wajah."
+
         }), 500
 
 
-# ==========================================
-# PENANGANAN FILE TERLALU BESAR
-# ==========================================
+# =====================================================
+# 8. PENANGANAN FILE TERLALU BESAR
+# =====================================================
 
 @app.errorhandler(413)
 def file_too_large(error):
 
     return jsonify({
+
         "success": False,
+
         "message": "Ukuran gambar terlalu besar."
+
     }), 413
 
-# ==========================================
-# MENJALANKAN FLASK
-# ==========================================
+
+# =====================================================
+# 9. MENJALANKAN APLIKASI
+# =====================================================
 
 if __name__ == "__main__":
 
     app.run(
+
         debug=True,
+
         use_reloader=False
+
     )

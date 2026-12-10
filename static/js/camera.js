@@ -1,4 +1,3 @@
-
 // ==========================================
 // FACESHAPE - CAMERA & SVM INTEGRATION
 // ==========================================
@@ -641,6 +640,7 @@ analyzeBtn.addEventListener("click", async () => {
 newDetectionBtn.addEventListener("click", async () => {
 
     resultSection.hidden = true;
+    recommendationBtn.hidden = true;
 
     capturedPhoto = null;
     capturedImage.src = "";

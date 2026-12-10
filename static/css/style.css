@@ -1,17 +1,39 @@
-/* RESET */
+/* =========================================
+   RESET & GLOBAL STYLE
+========================================= */
+
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
 }
 
+html,
 body {
+    min-height: 100%;
+}
+
+body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+
     font-family: 'Segoe UI', sans-serif;
     background-color: #f8f7f3;
     color: #242424;
 }
 
-/* NAVBAR */
+main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+
+/* =========================================
+   NAVBAR
+========================================= */
+
 .navbar {
     height: 85px;
     padding: 0 8%;
@@ -19,6 +41,7 @@ body {
     align-items: center;
     justify-content: space-between;
     background-color: #ffffff;
+    flex-shrink: 0;
 }
 
 .logo {
@@ -49,9 +72,15 @@ nav a.active {
     color: #bd8755;
 }
 
-/* HERO SECTION */
+
+/* =========================================
+   HOME - HERO SECTION
+========================================= */
+
 .hero {
+    flex: 1;
     min-height: 660px;
+    width: 100%;
     padding: 70px 8%;
     display: flex;
     align-items: center;
@@ -112,7 +141,11 @@ nav a.active {
     font-weight: 600;
 }
 
-/* HERO IMAGE */
+
+/* =========================================
+   HERO IMAGE
+========================================= */
+
 .hero-image {
     flex: 1;
     max-width: 480px;
@@ -137,7 +170,7 @@ nav a.active {
     position: absolute;
     width: 270px;
     height: 270px;
-    border: 2px solid rgba(255,255,255,0.65);
+    border: 2px solid rgba(255, 255, 255, 0.65);
     border-radius: 50%;
     top: 50px;
 }
@@ -150,16 +183,27 @@ nav a.active {
     z-index: 1;
 }
 
-/* FOOTER */
+
+/* =========================================
+   FOOTER
+========================================= */
+
 footer {
+    width: 100%;
+    margin-top: auto;
     background-color: #252525;
     color: #aaaaaa;
     text-align: center;
     padding: 25px;
     font-size: 12px;
+    flex-shrink: 0;
 }
 
-/* RESPONSIVE */
+
+/* =========================================
+   RESPONSIVE HOME
+========================================= */
+
 @media (max-width: 768px) {
     .navbar {
         padding: 20px 5%;
@@ -188,9 +232,10 @@ footer {
     }
 }
 
-/* =================================
+
+/* =========================================
    DETECTION PAGE
-================================= */
+========================================= */
 
 .detection-page {
     min-height: 680px;
@@ -224,7 +269,10 @@ footer {
     line-height: 1.8;
 }
 
-/* UPLOAD CONTAINER */
+
+/* =========================================
+   UPLOAD CONTAINER
+========================================= */
 
 .upload-container {
     max-width: 950px;
@@ -235,7 +283,10 @@ footer {
     align-items: stretch;
 }
 
-/* UPLOAD BOX */
+
+/* =========================================
+   UPLOAD BOX
+========================================= */
 
 .upload-box {
     background-color: #ffffff;
@@ -285,7 +336,10 @@ footer {
     color: #aaa;
 }
 
-/* UPLOAD NOTES */
+
+/* =========================================
+   UPLOAD NOTES
+========================================= */
 
 .upload-notes {
     background-color: #ffffff;
@@ -319,7 +373,10 @@ footer {
     font-weight: bold;
 }
 
-/* RESPONSIVE DETECTION */
+
+/* =========================================
+   RESPONSIVE DETECTION
+========================================= */
 
 @media (max-width: 768px) {
     .detection-page {
@@ -357,7 +414,10 @@ footer {
     align-items: stretch;
 }
 
-/* CAMERA CARD */
+
+/* =========================================
+   CAMERA CARD
+========================================= */
 
 .camera-card,
 .guidance-card {
@@ -389,7 +449,10 @@ footer {
     font-weight: 700;
 }
 
-/* CAMERA PREVIEW */
+
+/* =========================================
+   CAMERA PREVIEW
+========================================= */
 
 .camera-container {
     position: relative;
@@ -415,7 +478,10 @@ footer {
     display: block;
 }
 
-/* CAMERA PLACEHOLDER */
+
+/* =========================================
+   CAMERA PLACEHOLDER
+========================================= */
 
 .camera-placeholder {
     position: absolute;
@@ -448,7 +514,10 @@ footer {
     display: none;
 }
 
-/* FACE GUIDE */
+
+/* =========================================
+   FACE GUIDE
+========================================= */
 
 .face-guide {
     position: absolute;
@@ -471,7 +540,10 @@ footer {
     box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.10);
 }
 
-/* CAPTURED PHOTO */
+
+/* =========================================
+   CAPTURED PHOTO
+========================================= */
 
 #capturedImage {
     display: none;
@@ -489,7 +561,10 @@ footer {
     display: none;
 }
 
-/* CAMERA BUTTONS */
+
+/* =========================================
+   CAMERA BUTTONS
+========================================= */
 
 .camera-controls {
     display: flex;
@@ -534,7 +609,10 @@ footer {
     line-height: 1.6;
 }
 
-/* GUIDANCE CARD */
+
+/* =========================================
+   GUIDANCE CARD
+========================================= */
 
 .guidance-card {
     padding: 30px;
@@ -582,7 +660,10 @@ footer {
     line-height: 1.7;
 }
 
-/* LIVE STATUS */
+
+/* =========================================
+   LIVE STATUS
+========================================= */
 
 .live-status {
     display: flex;
@@ -614,7 +695,10 @@ footer {
     line-height: 1.6;
 }
 
-/* RESPONSIVE */
+
+/* =========================================
+   RESPONSIVE LIVE CAMERA
+========================================= */
 
 @media (max-width: 850px) {
     .camera-layout {
@@ -640,6 +724,7 @@ footer {
         width: 100%;
     }
 }
+
 
 /* =========================================
    REALTIME FACE QUALITY STATUS
@@ -716,6 +801,7 @@ footer {
     color: #777;
 }
 
+
 /* =========================================
    FACE SHAPE RESULT SECTION
 ========================================= */
@@ -750,7 +836,10 @@ footer {
     line-height: 1.7;
 }
 
-/* RESULT CARD */
+
+/* =========================================
+   RESULT CARD
+========================================= */
 
 .result-card {
     display: grid;
@@ -790,7 +879,10 @@ footer {
     line-height: 1.7;
 }
 
-/* SCORES */
+
+/* =========================================
+   RESULT SCORES
+========================================= */
 
 .result-scores {
     border: 1px solid #eee9e3;
@@ -855,27 +947,54 @@ footer {
     border-radius: 20px;
 }
 
-/* NEW DETECTION BUTTON */
 
-#newDetectionBtn {
-    display: block;
-    margin: 30px auto 0;
+/* =========================================
+   RESULT ACTION BUTTONS
+========================================= */
+
+.result-actions {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-top: 30px;
+}
+
+.result-actions .btn-primary,
+.result-actions .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     border: none;
     border-radius: 5px;
     padding: 14px 25px;
-    cursor: pointer;
     font-family: inherit;
-    font-weight: 600;
     font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+    transition: 0.3s;
 }
 
-/* HIDDEN RESULT */
+#recommendationBtn[hidden] {
+    display: none !important;
+}
+
+
+/* =========================================
+   HIDDEN RESULT
+========================================= */
 
 .result-section[hidden] {
     display: none !important;
 }
 
-/* RESPONSIVE */
+
+/* =========================================
+   RESPONSIVE RESULT
+========================================= */
 
 @media (max-width: 768px) {
     .result-section {
@@ -900,6 +1019,17 @@ footer {
     }
 }
 
+@media (max-width: 480px) {
+    .result-actions {
+        flex-direction: column;
+    }
+
+    .result-actions .btn-primary,
+    .result-actions .btn-secondary {
+        width: 100%;
+    }
+}
+
 
 /* =========================================
    RECOMMENDATION PAGE
@@ -911,7 +1041,10 @@ footer {
     background: #f8f7f3;
 }
 
-/* HEADER */
+
+/* =========================================
+   RECOMMENDATION HEADER
+========================================= */
 
 .recommendation-header {
     max-width: 750px;
@@ -939,7 +1072,10 @@ footer {
     line-height: 1.8;
 }
 
-/* DETECTED SHAPE */
+
+/* =========================================
+   DETECTED SHAPE
+========================================= */
 
 .detected-shape {
     max-width: 1000px;
@@ -984,7 +1120,10 @@ footer {
     line-height: 1.7;
 }
 
-/* FRAME SECTION */
+
+/* =========================================
+   FRAME SECTION
+========================================= */
 
 .frame-section {
     max-width: 1100px;
@@ -1013,7 +1152,10 @@ footer {
     gap: 23px;
 }
 
-/* FRAME CARD */
+
+/* =========================================
+   FRAME CARD
+========================================= */
 
 .frame-card {
     background: #ffffff;
@@ -1084,7 +1226,10 @@ footer {
     margin-top: 8px;
 }
 
-/* EMPTY STATE */
+
+/* =========================================
+   EMPTY STATE
+========================================= */
 
 .recommendation-empty {
     max-width: 650px;
@@ -1113,7 +1258,10 @@ footer {
     margin-bottom: 28px;
 }
 
-/* ACTION BUTTONS */
+
+/* =========================================
+   RECOMMENDATION ACTION BUTTONS
+========================================= */
 
 .recommendation-actions {
     display: flex;
@@ -1133,7 +1281,10 @@ footer {
     margin-top: 0;
 }
 
-/* RESPONSIVE */
+
+/* =========================================
+   RESPONSIVE RECOMMENDATION
+========================================= */
 
 @media (max-width: 850px) {
     .frame-grid {

@@ -1,3 +1,4 @@
+
 from pathlib import Path
 
 # ==========================================
@@ -20,6 +21,6 @@ MAX_CONTENT_LENGTH = 8 * 1024 * 1024
 # LOKASI MODEL MACHINE LEARNING
 # ==========================================
 
-MODEL_PATH = BASE_DIR / "models" / "E14_SVM_model.joblib"
+MODEL_PATH = BASE_DIR / "models" / "E17_SVM_model.joblib"
 
 LANDMARKER_PATH = BASE_DIR / "models" / "face_landmarker.task"
