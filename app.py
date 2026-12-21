@@ -1,12 +1,15 @@
 
-from flask import Flask, render_template, request, jsonify, session
+from flask import Flask, render_template, request, jsonify, session, url_for
 
 from config import (
     SECRET_KEY,
     MAX_CONTENT_LENGTH
 )
 
-from feature_extractor import evaluate_face_quality
+from feature_extractor import (
+    evaluate_face_quality,
+    extract_eyewear_anchors
+)
 
 from data.recommendations import (
     FACE_SHAPE_RECOMMENDATIONS,
@@ -53,13 +56,54 @@ def home():
 
 
 # =====================================================
+# HELPER KATALOG FRAME KACAMATA & OVERLAY
+# =====================================================
+
+def build_frame_catalog(recommended_names=None):
+    recommended_set = set(recommended_names or [])
+    catalog = []
+
+    for name, filename in FRAME_IMAGES.items():
+        catalog.append({
+            "name": name,
+            "image": filename,
+            "image_url": url_for("static", filename=f"images/{filename}"),
+            "overlay_url": url_for("static", filename=f"images/overlays/{filename}"),
+            "is_recommended": name in recommended_set,
+        })
+
+    return catalog
+
+
+def build_shape_recommendations(shape):
+    if shape not in FACE_SHAPE_RECOMMENDATIONS:
+        return None, []
+
+    data = FACE_SHAPE_RECOMMENDATIONS[shape]
+    recommendations = []
+
+    for item in data["recommendations"]:
+        frame = item.copy()
+        filename = FRAME_IMAGES.get(frame["name"], "geometric-black.png")
+        frame["image"] = filename
+        frame["image_url"] = url_for("static", filename=f"images/{filename}")
+        frame["overlay_url"] = url_for("static", filename=f"images/overlays/{filename}")
+        recommendations.append(frame)
+
+    return data["description"], recommendations
+
+
+# =====================================================
 # 3. HALAMAN DETEKSI
 # =====================================================
 
 @app.route("/deteksi")
 def detect():
 
-    return render_template("detect.html")
+    return render_template(
+        "detect.html",
+        all_frames=build_frame_catalog()
+    )
 
 
 # =====================================================
@@ -77,29 +121,19 @@ def recommendation():
             "recommendation.html",
             shape=None,
             description=None,
-            recommendations=[]
+            recommendations=[],
+            all_frames=build_frame_catalog()
         )
 
-    data = FACE_SHAPE_RECOMMENDATIONS[shape]
-
-    recommendations = []
-
-    for item in data["recommendations"]:
-
-        frame = item.copy()
-
-        frame["image"] = FRAME_IMAGES.get(
-            frame["name"],
-            "geometric-black.png"
-        )
-
-        recommendations.append(frame)
+    description, recommendations = build_shape_recommendations(shape)
+    recommended_names = [item["name"] for item in recommendations]
 
     return render_template(
         "recommendation.html",
         shape=shape,
-        description=data["description"],
-        recommendations=recommendations
+        description=description,
+        recommendations=recommendations,
+        all_frames=build_frame_catalog(recommended_names)
     )
 
 
@@ -190,6 +224,13 @@ def check_face_quality():
             landmarks
         )
 
+        height, width = image_bgr.shape[:2]
+        eyewear_anchors = extract_eyewear_anchors(
+            landmarks,
+            width,
+            height
+        )
+
         # ---------------------------------------------
         # 4. Mengembalikan hasil
         # ---------------------------------------------
@@ -198,7 +239,9 @@ def check_face_quality():
 
             "success": True,
 
-            **quality
+            **quality,
+
+            "eyewear_anchors": eyewear_anchors
 
         })
 
@@ -317,8 +360,21 @@ def analyze_face():
         session["face_shape"] = prediction
 
         # ---------------------------------------------
-        # 8. Menyiapkan hasil fitur
+        # 8. Menyiapkan hasil fitur, anchor & rekomendasi
         # ---------------------------------------------
+
+        height, width = image_bgr.shape[:2]
+        eyewear_anchors = extract_eyewear_anchors(
+            landmarks,
+            width,
+            height
+        )
+
+        shape_description, recommendations = build_shape_recommendations(
+            prediction
+        )
+        recommended_names = [item["name"] for item in recommendations]
+        all_frames = build_frame_catalog(recommended_names)
 
         feature_results = {
 
@@ -341,6 +397,8 @@ def analyze_face():
 
             "face_shape": prediction,
 
+            "shape_description": shape_description,
+
             "scores": relative_scores,
 
             "score_description": (
@@ -350,7 +408,13 @@ def analyze_face():
 
             "features": feature_results,
 
-            "quality": quality
+            "quality": quality,
+
+            "eyewear_anchors": eyewear_anchors,
+
+            "recommendations": recommendations,
+
+            "all_frames": all_frames
 
         })
 
