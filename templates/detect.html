@@ -7,6 +7,7 @@
     <title>Deteksi Wajah - FaceShape</title>
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="{{ url_for('static', filename='js/tryon.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/camera.js') }}" defer></script>
 </head>
 
@@ -36,9 +37,9 @@
             </h1>
 
             <p>
-                Posisikan wajah di depan kamera untuk memulai
-                proses deteksi dan mendapatkan rekomendasi
-                kacamata yang sesuai.
+                Posisikan wajah di depan kamera untuk deteksi otomatis,
+                analisis bentuk wajah <strong>E17 SVM</strong>, dan
+                pratinjau <em>Virtual Try-On</em> kacamata yang sesuai.
             </p>
         </div>
 
@@ -49,9 +50,17 @@
 
                 <div class="camera-heading">
                     <h2>Kamera Deteksi</h2>
-                    <span id="cameraBadge" class="camera-badge">
-                        Kamera Mati
-                    </span>
+
+                    <div class="camera-heading-right">
+                        <label class="auto-capture-toggle" title="Otomatis ambil foto, analisis E17, dan buka Try-On saat posisi wajah siap">
+                            <input type="checkbox" id="autoCaptureToggle" checked>
+                            <span>Auto Capture (3d)</span>
+                        </label>
+
+                        <span id="cameraBadge" class="camera-badge">
+                            Kamera Mati
+                        </span>
+                    </div>
                 </div>
 
                 <div class="camera-container">
@@ -63,12 +72,22 @@
                         muted>
                     </video>
 
+                    <!-- Live Try-On Overlay Canvas (visual only, never sent to E17) -->
+                    <canvas id="liveTryOnCanvas" class="live-tryon-canvas"></canvas>
+
                     <canvas id="captureCanvas" hidden></canvas>
 
-                    <!-- Face Guide -->
+                    <!-- Face Guide & Auto Capture Countdown -->
                     <div class="face-guide" id="faceGuide">
-                        <div class="face-oval"></div>
+                        <div class="face-oval" id="faceOval"></div>
+                        <div class="countdown-overlay" id="countdownOverlay" hidden>
+                            <span id="countdownNumber">3</span>
+                            <small>Tahan posisi...</small>
+                        </div>
                     </div>
+
+                    <!-- Shutter Flash -->
+                    <div class="capture-flash" id="captureFlash"></div>
 
                     <!-- Camera Placeholder -->
                     <div class="camera-placeholder" id="cameraPlaceholder">
@@ -80,6 +99,32 @@
                     <!-- Captured Photo Preview -->
                     <img id="capturedImage" alt="Foto wajah hasil pengambilan">
 
+                </div>
+
+                <!-- Live Try-On Selector (aktif saat kamera menyala) -->
+                <div class="live-tryon-bar" id="liveTryOnBar" hidden>
+                    <div class="live-tryon-header">
+                        <strong>Live Try-On Kacamata</strong>
+                        <span>Hanya pratinjau visual — tidak memengaruhi analisis E17</span>
+                    </div>
+                    <div class="live-tryon-pills" id="liveTryOnPills">
+                        <button
+                            type="button"
+                            class="tryon-pill active"
+                            data-frame-name=""
+                            data-overlay-url="">
+                            Tanpa Kacamata
+                        </button>
+                        {% for frame in all_frames %}
+                        <button
+                            type="button"
+                            class="tryon-pill"
+                            data-frame-name="{{ frame.name }}"
+                            data-overlay-url="{{ frame.overlay_url }}">
+                            {{ frame.name }}
+                        </button>
+                        {% endfor %}
+                    </div>
                 </div>
 
                 <div class="camera-controls">
@@ -96,7 +141,7 @@
                         Ulangi Foto
                     </button>
 
-                    <button id="analyzeBtn" class="btn-primary" disabled>
+                    <button id="analyzeBtn" class="btn-primary" disabled hidden>
                         Lanjutkan Analisis
                     </button>
 
@@ -121,8 +166,8 @@
                 <h2>Panduan Deteksi</h2>
 
                 <p class="guidance-description">
-                    Pastikan kondisi berikut terpenuhi
-                    sebelum mengambil foto.
+                    Pastikan kondisi berikut terpenuhi agar
+                    Auto Capture dan analisis E17 berjalan akurat.
                 </p>
 
                 <div class="guidance-list">
@@ -131,7 +176,7 @@
                         <span class="guidance-icon">01</span>
                         <div>
                             <h3>Posisi Wajah</h3>
-                            <p>Hadapkan wajah langsung ke kamera.</p>
+                            <p>Hadapkan wajah langsung ke kamera di dalam bingkai oval.</p>
                         </div>
                     </div>
 
@@ -139,7 +184,7 @@
                         <span class="guidance-icon">02</span>
                         <div>
                             <h3>Kemiringan Kepala</h3>
-                            <p>Usahakan kepala berada dalam posisi tegak.</p>
+                            <p>Usahakan kepala berada dalam posisi tegak dan stabil.</p>
                         </div>
                     </div>
 
@@ -155,13 +200,12 @@
                         <span class="guidance-icon">04</span>
                         <div>
                             <h3>Jarak Kamera</h3>
-                            <p>Pastikan wajah terlihat jelas dan tidak terlalu jauh.</p>
+                            <p>Pastikan wajah terlihat jelas, tidak terlalu jauh atau dekat.</p>
                         </div>
                     </div>
 
                 </div>
 
-                <!-- Real-time status will be connected later -->
                 <div class="live-status" id="liveStatus">
                     <span class="status-indicator"></span>
                     <div>
@@ -177,13 +221,13 @@
         </div>
 
 
-        <!-- HASIL KLASIFIKASI -->
+        <!-- HASIL KLASIFIKASI & POST-CAPTURE VIRTUAL TRY-ON -->
         <section class="result-section" id="resultSection" hidden>
 
             <div class="result-heading">
-                <p class="subtitle">E14 SVM CLASSIFICATION</p>
+                <p class="subtitle">E17 SVM CLASSIFICATION</p>
                 <h2>Hasil Analisis <span>Bentuk Wajah</span></h2>
-                <p>Berikut hasil klasifikasi berdasarkan analisis 13 fitur wajah.</p>
+                <p>Berikut hasil klasifikasi berdasarkan analisis 13 fitur hibrida wajah E17.</p>
             </div>
 
             <div class="result-card">
@@ -191,7 +235,7 @@
                 <div class="result-main">
                     <span class="result-label">Bentuk Wajah Anda</span>
                     <h3 id="predictedShape">-</h3>
-                    <p>Hasil klasifikasi menggunakan model E14 SVM.</p>
+                    <p id="predictedDescription">Hasil klasifikasi menggunakan model E17 SVM.</p>
                 </div>
 
                 <div class="result-scores">
@@ -201,6 +245,77 @@
                     </p>
 
                     <div id="scoreList"></div>
+                </div>
+
+            </div>
+
+            <!-- POST-CAPTURE VIRTUAL TRY-ON STUDIO -->
+            <div class="tryon-studio" id="tryOnStudio" hidden>
+
+                <div class="tryon-studio-header">
+                    <div>
+                        <p class="subtitle">VIRTUAL EYEWEAR TRY-ON</p>
+                        <h3>Coba Kacamata di <span>Wajahmu</span></h3>
+                    </div>
+                    <span class="tryon-active-badge" id="tryOnActiveLabel">
+                        Frame aktif: -
+                    </span>
+                </div>
+
+                <div class="tryon-studio-grid">
+
+                    <div class="tryon-stage">
+                        <canvas id="tryOnCanvas" class="tryon-canvas"></canvas>
+                    </div>
+
+                    <div class="tryon-controls-panel">
+                        <p class="tryon-panel-hint">
+                            Frame dengan label <strong>Rekomendasi</strong> dipilih otomatis
+                            sesuai bentuk wajahmu. Kamu juga bebas mencoba semua model lainnya.
+                        </p>
+
+                        <div class="tryon-frame-grid" id="tryOnFrameGrid"></div>
+
+                        <div class="tryon-sliders">
+                            <div class="tryon-slider-group">
+                                <div class="tryon-slider-label">
+                                    <label for="tryOnScaleRange">Ukuran Frame</label>
+                                    <span id="tryOnScaleValue">100%</span>
+                                </div>
+                                <input
+                                    type="range"
+                                    id="tryOnScaleRange"
+                                    min="80"
+                                    max="130"
+                                    step="1"
+                                    value="100">
+                            </div>
+
+                            <div class="tryon-slider-group">
+                                <div class="tryon-slider-label">
+                                    <label for="tryOnOffsetYRange">Posisi Atas / Bawah</label>
+                                    <span id="tryOnOffsetYValue">0 px</span>
+                                </div>
+                                <input
+                                    type="range"
+                                    id="tryOnOffsetYRange"
+                                    min="-20"
+                                    max="20"
+                                    step="1"
+                                    value="0">
+                            </div>
+                        </div>
+
+                        <div class="tryon-studio-actions">
+                            <button type="button" class="btn-secondary" id="tryOnResetBtn">
+                                Reset Posisi
+                            </button>
+                            <button type="button" class="btn-primary" id="downloadTryOnBtn">
+                                Simpan Foto Try-On
+                            </button>
+                        </div>
+                    </div>
+
                 </div>
 
             </div>
@@ -225,6 +340,9 @@
         </section>
 
     </main>
+
+    <!-- Initial eyewear catalog for live try-on preload -->
+    <script id="initialFramesData" type="application/json">{{ all_frames | tojson }}</script>
 
     <!-- Footer -->
     <footer>
