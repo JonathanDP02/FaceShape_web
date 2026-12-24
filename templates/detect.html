@@ -38,7 +38,7 @@
 
             <p>
                 Posisikan wajah di depan kamera untuk deteksi otomatis,
-                analisis bentuk wajah <strong>E17 SVM</strong>, dan
+                analisis bentuk wajah, dan
                 pratinjau <em>Virtual Try-On</em> kacamata yang sesuai.
             </p>
         </div>
@@ -52,7 +52,7 @@
                     <h2>Kamera Deteksi</h2>
 
                     <div class="camera-heading-right">
-                        <label class="auto-capture-toggle" title="Otomatis ambil foto, analisis E17, dan buka Try-On saat posisi wajah siap">
+                        <label class="auto-capture-toggle" title="Otomatis ambil foto, analisis, dan buka Try-On saat posisi wajah siap">
                             <input type="checkbox" id="autoCaptureToggle" checked>
                             <span>Auto Capture</span>
                         </label>
@@ -105,7 +105,7 @@
                 <div class="live-tryon-bar" id="liveTryOnBar" hidden>
                     <div class="live-tryon-header">
                         <strong>Live Try-On Kacamata</strong>
-                        <span>Hanya pratinjau visual — tidak memengaruhi analisis E17</span>
+                        <span>Hanya pratinjau visual — tidak memengaruhi analisis</span>
                     </div>
                     <div class="live-tryon-pills" id="liveTryOnPills">
                         <button
@@ -167,7 +167,7 @@
 
                 <p class="guidance-description">
                     Pastikan kondisi berikut terpenuhi agar
-                    Auto Capture dan analisis E17 berjalan akurat.
+                    Auto Capture dan analisis berjalan akurat.
                 </p>
 
                 <div class="guidance-list">
@@ -225,9 +225,7 @@
         <section class="result-section" id="resultSection" hidden>
 
             <div class="result-heading">
-                <p class="subtitle">E17 SVM CLASSIFICATION</p>
                 <h2>Hasil Analisis <span>Bentuk Wajah</span></h2>
-                <p>Berikut hasil klasifikasi berdasarkan analisis 13 fitur hibrida wajah E17.</p>
             </div>
 
             <div class="result-card">
@@ -235,7 +233,6 @@
                 <div class="result-main">
                     <span class="result-label">Bentuk Wajah Anda</span>
                     <h3 id="predictedShape">-</h3>
-                    <p id="predictedDescription">Hasil klasifikasi menggunakan model E17 SVM.</p>
                 </div>
 
                 <div class="result-scores">
