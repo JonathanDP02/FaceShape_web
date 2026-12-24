@@ -1426,22 +1426,31 @@ footer {
     display: none !important;
 }
 
-.countdown-overlay span {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
+.countdown-overlay .hold-pulse-dot {
+    width: 12px;
+    height: 12px;
     border-radius: 50%;
     background: #299b62;
-    color: #ffffff;
-    font-size: 18px;
-    font-weight: 800;
+    box-shadow: 0 0 0 0 rgba(41, 155, 98, 0.7);
+    animation: holdPulse 1.2s infinite;
+    flex-shrink: 0;
+}
+
+@keyframes holdPulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(41, 155, 98, 0.7);
+    }
+    70% {
+        box-shadow: 0 0 0 10px rgba(41, 155, 98, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(41, 155, 98, 0);
+    }
 }
 
 .countdown-overlay small {
-    font-size: 12px;
-    font-weight: 600;
+    font-size: 13px;
+    font-weight: 700;
     letter-spacing: 0.3px;
 }
 

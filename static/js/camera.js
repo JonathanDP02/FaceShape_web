@@ -10,7 +10,7 @@ const capturedImage = document.getElementById("capturedImage");
 const cameraContainer = document.querySelector(".camera-container");
 const faceOval = document.getElementById("faceOval");
 const countdownOverlay = document.getElementById("countdownOverlay");
-const countdownNumber = document.getElementById("countdownNumber");
+const countdownText = document.getElementById("countdownText");
 const captureFlash = document.getElementById("captureFlash");
 
 const autoCaptureToggle = document.getElementById("autoCaptureToggle");
@@ -55,7 +55,7 @@ qualityChecks.className = "quality-checks";
 
 liveStatus.insertAdjacentElement("afterend", qualityChecks);
 
-const AUTO_CAPTURE_SECONDS = 3;
+const AUTO_CAPTURE_HOLD_MS = 2500;
 
 let cameraStream = null;
 let qualityTimer = null;
@@ -64,9 +64,8 @@ let latestQuality = null;
 let capturedPhoto = null;
 let isAnalyzing = false;
 
-// Auto Capture Countdown State
+// Auto Capture Hold State
 let autoCaptureTimer = null;
-let countdownRemaining = AUTO_CAPTURE_SECONDS;
 
 // Live Try-On State
 let selectedLiveFrame = { name: "", overlay_url: "" };
@@ -108,10 +107,9 @@ function updateMainStatus(type, message) {
 
 function cancelAutoCapture() {
     if (autoCaptureTimer !== null) {
-        clearInterval(autoCaptureTimer);
+        clearTimeout(autoCaptureTimer);
         autoCaptureTimer = null;
     }
-    countdownRemaining = AUTO_CAPTURE_SECONDS;
     if (countdownOverlay) {
         countdownOverlay.hidden = true;
     }
@@ -131,9 +129,8 @@ function startAutoCaptureCountdown() {
         return;
     }
 
-    countdownRemaining = AUTO_CAPTURE_SECONDS;
-    if (countdownNumber) {
-        countdownNumber.textContent = String(countdownRemaining);
+    if (countdownText) {
+        countdownText.textContent = "Tahan, jangan bergerak...";
     }
     if (countdownOverlay) {
         countdownOverlay.hidden = false;
@@ -142,9 +139,10 @@ function startAutoCaptureCountdown() {
         faceOval.classList.add("face-ready");
     }
 
-    cameraMessage.textContent = `Posisi sudah pas! Mengambil foto otomatis dalam ${countdownRemaining} detik...`;
+    cameraMessage.textContent = "Posisi sudah pas! Tahan, jangan bergerak...";
 
-    autoCaptureTimer = setInterval(() => {
+    autoCaptureTimer = setTimeout(() => {
+        autoCaptureTimer = null;
         if (
             !cameraStream ||
             !autoCaptureToggle?.checked ||
@@ -155,19 +153,9 @@ function startAutoCaptureCountdown() {
             return;
         }
 
-        countdownRemaining -= 1;
-
-        if (countdownRemaining <= 0) {
-            cancelAutoCapture();
-            capturePhoto({ autoAnalyze: true });
-            return;
-        }
-
-        if (countdownNumber) {
-            countdownNumber.textContent = String(countdownRemaining);
-        }
-        cameraMessage.textContent = `Posisi sudah pas! Mengambil foto otomatis dalam ${countdownRemaining} detik...`;
-    }, 1000);
+        cancelAutoCapture();
+        capturePhoto({ autoAnalyze: true });
+    }, AUTO_CAPTURE_HOLD_MS);
 }
 
 function triggerShutterFlash() {
@@ -326,7 +314,7 @@ async function checkFrameQuality() {
             if (autoCaptureToggle?.checked) {
                 updateMainStatus(
                     "good",
-                    "Posisi wajah siap! Tahan sebentar untuk Auto Capture..."
+                    "Posisi wajah siap! Tahan, jangan bergerak..."
                 );
                 startAutoCaptureCountdown();
             } else {

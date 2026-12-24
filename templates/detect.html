@@ -54,7 +54,7 @@
                     <div class="camera-heading-right">
                         <label class="auto-capture-toggle" title="Otomatis ambil foto, analisis E17, dan buka Try-On saat posisi wajah siap">
                             <input type="checkbox" id="autoCaptureToggle" checked>
-                            <span>Auto Capture (3d)</span>
+                            <span>Auto Capture</span>
                         </label>
 
                         <span id="cameraBadge" class="camera-badge">
@@ -77,12 +77,12 @@
 
                     <canvas id="captureCanvas" hidden></canvas>
 
-                    <!-- Face Guide & Auto Capture Countdown -->
+                    <!-- Face Guide & Auto Capture Hold Indicator -->
                     <div class="face-guide" id="faceGuide">
                         <div class="face-oval" id="faceOval"></div>
                         <div class="countdown-overlay" id="countdownOverlay" hidden>
-                            <span id="countdownNumber">3</span>
-                            <small>Tahan posisi...</small>
+                            <span class="hold-pulse-dot" aria-hidden="true"></span>
+                            <small id="countdownText">Tahan, jangan bergerak...</small>
                         </div>
                     </div>
 
