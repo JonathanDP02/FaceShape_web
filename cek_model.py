@@ -3,7 +3,7 @@ from pathlib import Path
 
 # Lokasi file model
 BASE_DIR = Path(__file__).resolve().parent
-MODEL_PATH = BASE_DIR / "models" / "E14_SVM_model.joblib"
+MODEL_PATH = BASE_DIR / "models" / "E17_SVM_model.joblib"
 
 # Membaca model
 bundle = joblib.load(MODEL_PATH)

@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -8,6 +7,8 @@
     <title>Rekomendasi Kacamata - FaceShape</title>
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="{{ url_for('static', filename='js/tryon.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/recommendation_tryon.js') }}" defer></script>
 </head>
 
 <body>
@@ -42,7 +43,7 @@
 
             <p>
                 Berdasarkan hasil analisis bentuk wajah menggunakan
-                model Machine Learning E14 SVM.
+                model Machine Learning <strong>E17 SVM</strong> (13 fitur hibrida).
             </p>
 
         </section>
@@ -60,6 +61,94 @@
 
         </section>
 
+        <!-- VIRTUAL TRY-ON PREVIEW PANEL (otomatis muncul jika foto capture tersedia) -->
+        <section class="rec-tryon-section" id="recTryOnSection" hidden>
+
+            <div class="tryon-studio-header">
+                <div>
+                    <p class="subtitle">VIRTUAL EYEWEAR TRY-ON</p>
+                    <h3>Pratinjau Kacamata di <span>Wajahmu</span></h3>
+                </div>
+                <span class="tryon-active-badge" id="recTryOnActiveLabel">
+                    Frame aktif: -
+                </span>
+            </div>
+
+            <div class="tryon-studio-grid">
+
+                <div class="tryon-stage">
+                    <canvas id="recTryOnCanvas" class="tryon-canvas"></canvas>
+                </div>
+
+                <div class="tryon-controls-panel">
+                    <p class="tryon-panel-hint">
+                        Klik tombol <strong>Coba di Wajahmu</strong> pada kartu di bawah
+                        atau pilih cepat seluruh koleksi frame di sini:
+                    </p>
+
+                    <div class="live-tryon-pills" id="recTryOnPills">
+                        <button
+                            type="button"
+                            class="tryon-pill"
+                            data-frame-name=""
+                            data-overlay-url="">
+                            Tanpa Kacamata
+                        </button>
+                        {% for frame in all_frames %}
+                        <button
+                            type="button"
+                            class="tryon-pill"
+                            data-frame-name="{{ frame.name }}"
+                            data-overlay-url="{{ frame.overlay_url }}">
+                            {{ frame.name }}{% if frame.is_recommended %} ★{% endif %}
+                        </button>
+                        {% endfor %}
+                    </div>
+
+                    <div class="tryon-sliders">
+                        <div class="tryon-slider-group">
+                            <div class="tryon-slider-label">
+                                <label for="recTryOnScaleRange">Ukuran Frame</label>
+                                <span id="recTryOnScaleValue">100%</span>
+                            </div>
+                            <input
+                                type="range"
+                                id="recTryOnScaleRange"
+                                min="80"
+                                max="130"
+                                step="1"
+                                value="100">
+                        </div>
+
+                        <div class="tryon-slider-group">
+                            <div class="tryon-slider-label">
+                                <label for="recTryOnOffsetYRange">Posisi Atas / Bawah</label>
+                                <span id="recTryOnOffsetYValue">0 px</span>
+                            </div>
+                            <input
+                                type="range"
+                                id="recTryOnOffsetYRange"
+                                min="-20"
+                                max="20"
+                                step="1"
+                                value="0">
+                        </div>
+                    </div>
+
+                    <div class="tryon-studio-actions">
+                        <button type="button" class="btn-secondary" id="recTryOnResetBtn">
+                            Reset Posisi
+                        </button>
+                        <button type="button" class="btn-primary" id="recDownloadTryOnBtn">
+                            Simpan Foto Try-On
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+
         <!-- FRAME RECOMMENDATION -->
         <section class="frame-section">
 
@@ -67,7 +156,7 @@
                 <h2>Model Frame yang Direkomendasikan</h2>
                 <p>
                     Berikut beberapa pilihan model kacamata
-                    yang dapat kamu pertimbangkan.
+                    yang dapat kamu pertimbangkan dan coba langsung di wajahmu.
                 </p>
             </div>
 
@@ -77,13 +166,13 @@
 
                 <article class="frame-card">
 
-                        <div class="frame-visual">
-                            <img
-                                src="{{ url_for('static', filename='images/' ~ item.image) }}"
-                                alt="Kacamata {{ item.name }}"
-                                loading="lazy"
-                            >
-                        </div>
+                    <div class="frame-visual">
+                        <img
+                            src="{{ url_for('static', filename='images/' ~ item.image) }}"
+                            alt="Kacamata {{ item.name }}"
+                            loading="lazy"
+                        >
+                    </div>
 
                     <div class="frame-content">
 
@@ -99,6 +188,14 @@
                             <strong>Alasan rekomendasi</strong>
                             <p>{{ item.reason }}</p>
                         </div>
+
+                        <button
+                            type="button"
+                            class="frame-tryon-btn"
+                            data-frame-name="{{ item.name }}"
+                            data-overlay-url="{{ item.overlay_url }}">
+                            Coba di Wajahmu
+                        </button>
 
                     </div>
 
@@ -146,6 +243,8 @@
         </div>
 
     </main>
+
+    <script id="recFramesData" type="application/json">{{ all_frames | tojson }}</script>
 
     <!-- FOOTER -->
     <footer>

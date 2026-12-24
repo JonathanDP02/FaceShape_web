@@ -916,7 +916,55 @@ def extract_e17_features(
 
 
 # =====================================================
-# 10. KOMPATIBILITAS DENGAN KODE LAMA
+# 10. ANCHOR LANDMARK UNTUK VIRTUAL TRY-ON KACAMATA
+# =====================================================
+
+def extract_eyewear_anchors(landmarks, width, height):
+    """
+    Mengekstrak titik anchor piksel dari MediaPipe FaceLandmarker
+    untuk penempatan overlay kacamata virtual secara presisi.
+    Tidak memengaruhi ekstraksi 13 fitur E17.
+    """
+    def pt(index):
+        return np.array([
+            float(landmarks[index].x) * width,
+            float(landmarks[index].y) * height,
+        ], dtype=float)
+
+    left_outer = pt(33)
+    left_inner = pt(133)
+    right_outer = pt(263)
+    right_inner = pt(362)
+    nose_bridge = pt(168)
+    left_temple = pt(234)
+    right_temple = pt(454)
+
+    left_eye = (left_outer + left_inner) / 2.0
+    right_eye = (right_outer + right_inner) / 2.0
+
+    eye_vector = right_outer - left_outer
+    inter_eye_px = float(np.linalg.norm(eye_vector))
+    face_width_px = float(np.linalg.norm(right_temple - left_temple))
+    roll_deg = float(np.degrees(np.arctan2(eye_vector[1], eye_vector[0])))
+
+    return {
+        "left_eye": {"x": round(float(left_eye[0]), 2), "y": round(float(left_eye[1]), 2)},
+        "right_eye": {"x": round(float(right_eye[0]), 2), "y": round(float(right_eye[1]), 2)},
+        "left_eye_outer": {"x": round(float(left_outer[0]), 2), "y": round(float(left_outer[1]), 2)},
+        "right_eye_outer": {"x": round(float(right_outer[0]), 2), "y": round(float(right_outer[1]), 2)},
+        "nose_bridge": {"x": round(float(nose_bridge[0]), 2), "y": round(float(nose_bridge[1]), 2)},
+        "left_temple": {"x": round(float(left_temple[0]), 2), "y": round(float(left_temple[1]), 2)},
+        "right_temple": {"x": round(float(right_temple[0]), 2), "y": round(float(right_temple[1]), 2)},
+        "inter_eye_px": round(inter_eye_px, 2),
+        "face_width_px": round(face_width_px, 2),
+        "roll_deg": round(roll_deg, 2),
+        "image_width": int(width),
+        "image_height": int(height),
+    }
+
+
+# =====================================================
+# 11. KOMPATIBILITAS DENGAN KODE LAMA
 # =====================================================
 
 # Jika analysis_service.py masih memanggil
